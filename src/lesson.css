@@ -1,0 +1,195 @@
+/* Coefficients and the plot share a parent so a disc can cross their boundary. */
+:root{--side:clamp(302px,23.5vw,380px);--rail:clamp(247px,20.7vw,350px)}
+#stage{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);grid-template-rows:58px minmax(0,1fr) auto;grid-template-areas:"bank steps" "bank plot" "bank player";min-height:0}
+#bank{grid-area:bank;min-height:0;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);--rowH:58px}
+#plot{grid-area:plot;min-width:0;border-radius:0}
+#stage .transport{grid-area:player;min-width:0}
+.steps{grid-area:steps;display:flex;gap:clamp(6px,1.8vw,38px);align-items:center;justify-content:center;border-bottom:1px solid var(--line)}
+.steps>.ico{color:#536175;height:16px;width:16px}
+.steps button{color:#98a5b7;font-size:14px;gap:9px;padding:6px 10px;font-weight:500}
+.steps b{grid-area:auto;display:grid;place-items:center;background:#28313e;color:#abb9cc;font:600 13px var(--mono);width:23px;height:23px;border-radius:50%}
+.steps button[aria-current=step]{color:var(--yellow);background:#ffcd6210}
+.steps button[aria-current=step] b{color:#1b160d;background:var(--yellow)}
+.steps button.done b{color:var(--mint);background:#60decc17}
+.bankCaption{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:58px;flex:none;border-bottom:1px solid var(--line)}
+.bankCaption span{font:13px var(--mono);color:var(--muted)}
+.discHeader,.disc{display:grid;grid-template-columns:.78fr 1.08fr 1.22fr 49px;align-items:center;text-align:right;padding:0 12px;gap:6px;width:100%}
+.disc svg,.discHeader span:first-child{order:1}
+.disc .k,.discHeader span:nth-child(2){justify-self:start}
+.discHeader{font-size:12px;color:#a7b4c5;height:38px;flex:none}
+.discHeader span:first-child{text-align:center}
+.disc{font:14px var(--mono);font-variant-numeric:tabular-nums;height:var(--rowH);position:absolute;left:0;top:0;gap:4px;min-width:0;color:#d9e1ec;border-radius:0;border-bottom:1px solid #ffffff0b}
+.disc svg{width:42px;height:42px;justify-self:center;overflow:visible}
+.disc .k{text-align:right;font-weight:600}
+.disc .neg,.disc.neg .k,.disc.neg svg{color:var(--blue)}
+.disc .pos,.disc.pos .k,.disc.pos svg{color:var(--mint)}
+.disc[aria-current=true],#dc[aria-current=true]{background:linear-gradient(90deg,#ffcc6020,#ffcc600b);box-shadow:inset 3px 0 0 var(--yellow)}
+.disc[aria-current=true] .k{color:var(--yellow)}
+.disc.attached svg{opacity:.5}
+.disc.attached::after{content:"✓";position:absolute;right:54px;top:3px;font:12px "Segoe UI";color:var(--mint)}
+.disc.flying svg{opacity:.24}
+.disc.flying{background-color:#97c4ff0d}
+#bankScroll{flex:1;overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#465467 transparent;overscroll-behavior:contain}
+#bankSpace{position:relative}
+#dc{display:flex;justify-content:space-between;width:100%;padding:0 15px;min-height:43px;background:#ffffff04;border-radius:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;color:#bfcad8}
+#dc:hover{background:#ffffff09}
+#dc strong{font:14px var(--mono);color:#eff4fa}
+.bankFoot{padding:12px 16px;border-top:1px solid var(--line);font-size:12px;line-height:1.7;color:var(--muted);flex-shrink:0}
+.bankFoot span{display:block;color:#d1dce8}
+#transfer{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+#stage:not([data-stage="1"]) #transfer,body:has(#recording[open]) #transfer{display:none}
+#stepCaption{position:absolute;left:12px;right:12px;bottom:16px;text-align:center;pointer-events:none;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;color:#d9e4f2;font-size:13px}
+#stageLead{font-weight:500}
+#stageValue{font:14px var(--mono);color:var(--yellow)}
+#stage[data-stage="2"] #stepCaption,#stage:not([data-stage="2"]) .readouts,#stage[data-stage="0"] .zoom{display:none}
+#stage[data-stage="0"] #screen{cursor:default;touch-action:auto}
+#stage[data-stage="0"] .pickers{max-width:calc(100% - 84px)}
+#stage .tools{left:15px;right:15px;top:14px;z-index:5}
+#stage .legend{gap:13px}
+#stage .legend button{font-size:12px;gap:6px}
+#stage .result{font-size:12px}
+#band{color:#b6c0cf;margin:13px 0 0;gap:4px;font-size:13px}
+#band div{display:flex;align-items:center;gap:8px;color:#c7d4e6;font:14px var(--mono)}
+#band input{width:72px;max-width:24vw;padding:4px 4px 4px 6px;border-radius:6px;border:1px solid #374352;background:var(--field);height:31px;color:#eef4ff}
+#band #lowK{color:var(--blue)}
+#band #highK{color:var(--mint)}
+#panelSwitch{display:flex;align-items:center;gap:16px}
+#panelSwitch button{height:29px;position:relative;color:var(--muted);font-weight:500;border-radius:0}
+#panelSwitch button:hover{background:none;color:var(--text)}
+#panelSwitch button[aria-pressed=true]{font-weight:600;color:var(--text)}
+#panelSwitch button[aria-pressed=true]::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:2px;background:var(--yellow)}
+#work{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:9px;min-height:0;padding-top:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#465467 transparent}
+#work>*{flex:none}
+#workHead{gap:6px;align-items:baseline}
+#workTitle{font-weight:600;font-size:15px}
+#recalc{font-size:12px}
+#recalc svg{width:14px;height:14px}
+#mathLine{font:italic 17px/1.5 Cambria,"Times New Roman",serif;background:#0f141d;border:1px solid #26303d;border-radius:9px;text-align:center;padding:10px 4px;color:#eed6a0}
+#mathLine sub,#mathLine sup{font-size:.73em}
+#workNote{font-size:13px;color:#afbdcf;line-height:1.68}
+#resultLine{font-size:13px;color:var(--muted);flex-wrap:wrap;gap:5px}
+#workValue{font:15px var(--mono);color:var(--yellow)}
+#polar{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:13px}
+#polar div{display:flex;flex-direction:column;gap:6px}
+#polar span{color:var(--muted);font-size:13px}
+#polar output{font:500 17px var(--mono)}
+#polar div:last-child{min-width:max-content}
+#polar span{font-size:12px}
+.spectrum .equation{margin-top:14px}
+#stage .transport{padding:0 16px;gap:12px}
+#stage #play{width:78px;height:38px}
+#stage #reset{padding:0 4px}
+#stage #speed{min-width:58px;padding:0 3px}
+#stage #clock{font-size:13px}
+#stage .readouts{left:16px;right:16px}
+#stage #shapeName{max-width:160px}
+#stage #pathName{max-width:110px}
+#stage #choose,#stage #choosePath{gap:6px;padding:0 9px}
+#stage:fullscreen,#stage.maximized{--rail:clamp(255px,23vw,390px)}
+#stage:fullscreen .bankCaption,#stage.maximized .bankCaption{padding:0 20px}
+@media(max-height:850px) and (min-width:981px){
+  aside{--in:15px}
+  #band,.terms,.accuracy{margin-top:10px}
+  #work{gap:7px;padding-top:10px}
+  #workTitle{font-size:14px}
+  #workNote{font-size:12px;line-height:1.55}
+  #mathLine{font-size:16px;padding:7px 3px}
+  #polar{padding-top:9px}
+  #polar output{font-size:16px}
+  #polar div{gap:4px}
+  .spectrum .equation{margin-top:9px}
+}
+@media(max-width:1360px) and (min-width:981px){
+  :root{--gap:12px;--pad:14px;--rail:250px}
+  aside{--in:14px}
+  .disc{font-size:13px}
+  #stage:not(:fullscreen):not(.maximized) .result{display:none}
+  #stage:not(:fullscreen):not(.maximized) .readouts{justify-content:center}
+  #stage:not(:fullscreen):not(.maximized) .transport{padding:0 12px;gap:8px}
+}
+@media(max-width:1160px) and (min-width:981px){
+  :root{--pad:10px;--rail:226px;--side:285px;--gap:9px}
+  .discHeader,.disc{padding:0 7px;grid-template-columns:.75fr 1fr 1.16fr 48px;gap:4px}
+  .disc{font-size:12px}
+  #dc strong{font-size:12px}
+  #bankTip{font-size:11px;padding:10px}
+  #stage .transport{gap:4px}
+  #stage #play{width:38px}#stage #play span,#stage #reset span,#stage #full span{display:none}
+  .steps{gap:8px}
+  .steps button{font-size:13px;gap:5px;padding:5px}
+  #stage .pickers{max-width:calc(100% - 50px)}
+  #stage .zoom{display:none}
+  #band input{width:66px}
+  .equation .math{font-size:17px}
+}
+@media(max-height:716px) and (min-width:981px){
+  aside{--in:12px}
+  #stage{grid-template-rows:48px minmax(0,1fr) auto}
+  .bankCaption{height:48px}
+  #bank{--rowH:52px}
+  .params,#band,.terms,.accuracy{margin-top:7px}
+  #band:not([hidden])~#amount{display:none}
+  #polar{padding-top:6px}
+  #work{gap:6px}
+  .spectrum .equation{height:32px;margin-top:7px}
+  #workValue{font-size:14px}
+  #mathLine{padding:4px}
+  #panelSwitch button{height:22px}
+}
+@media(max-width:980px){
+  #stage{--rail:238px;height:clamp(490px,76dvh,780px);grid-template-rows:48px minmax(0,1fr) auto}
+  #stage:fullscreen,#stage.maximized{height:100dvh}
+  #stage .result,#stage #play span,#stage #reset span,#stage #full span{display:none}
+  #stage #play{width:38px}
+  #stage .transport{padding:0 9px;gap:6px}
+  #stage .readouts{justify-content:center}
+  #stage .zoom{display:none}
+  #stage .pickers{max-width:calc(100% - 44px)}
+  .discHeader,.disc{padding:0 9px;gap:5px}
+  .disc{font-size:12px}
+  #bank{--rowH:49px}
+  .bankCaption{height:48px}
+  #dc strong{font-size:13px}
+  .steps{gap:8px}
+  .steps button{padding:4px;gap:5px;font-size:13px}
+  .spectrum{height:410px}
+  #bankTip{padding:8px 12px}
+  #work{padding-top:10px;gap:5px}
+}
+@media(max-width:760px){
+  #stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"steps" "plot" "player" "bank";grid-template-rows:46px minmax(300px,1fr) 54px 300px;height:clamp(730px,96dvh,950px)}
+  #stage:fullscreen,#stage.maximized{grid-template-rows:44px minmax(0,1fr) 50px min(265px,33dvh)}
+  #bank{border-right:0;border-top:1px solid var(--line);--rowH:47px}
+  .bankCaption{height:38px}
+  .bankCaption h2{font-size:15px}
+  #stage .discHeader{height:26px}
+  #stage #dc{min-height:32px}
+  #bankTip{padding:6px 12px;font-size:11px;line-height:1.4}
+  #bankTip span{display:inline}
+  #stage .transport{height:54px}
+  #stage #speed{min-width:43px}
+  #stage .steps{gap:4px}
+  #stage .steps button{font-size:12px}
+  #stage .steps b{width:19px;height:19px;font-size:11px}
+  #stepCaption{font-size:12px;gap:5px;bottom:11px;flex-direction:column}
+  #stageValue{font-size:12px}
+  #stage #shapeName,#stage #pathName{max-width:27vw}
+  #stage .tools{left:9px;right:9px;top:10px}
+  #stage #pathMenu{max-width:82vw}
+  #stage #clock{font-size:11px}
+  #stage #choose,#stage #choosePath{font-size:12px;padding:0 6px;gap:5px}
+  #stage #shapeMenu{max-height:min(225px,40vh)}
+  .disc svg{height:38px;width:38px}
+}
+@media(max-width:380px){
+  #stage .steps{gap:0}
+  #stage .steps>.ico{width:10px}
+  #stage .transport{gap:3px}
+  #stage .legend{gap:7px}
+  #stage .legend button{font-size:11px;gap:4px}
+  #stage .readouts{left:4px;right:4px}
+  #stage #choosePath .ico:first-child{display:none}
+  #stage #loop{width:24px}
+  #stage #reset{width:24px}
+  #stage #play{width:32px;height:32px}
+}

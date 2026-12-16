@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>圆上圆 · 傅里叶绘图仪</title>
+<!-- include style.css -->
+<!-- include lesson.css -->
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="-24 -24 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+      <g id="rosette"></g><circle cx="12" cy="-15" r="3.4" fill="currentColor" stroke="#101318" stroke-width="1.4"/>
+    </svg>
+    <h1>圆上圆</h1><span>傅里叶绘图仪</span>
+  </div>
+  <nav>
+    <button id="guide" class="plain" title="原理说明"><i data-i="book"></i><span>原理说明</span></button>
+    <div class="relative">
+      <button id="save" class="btn" aria-expanded="false"><i data-i="download"></i>导出<i data-i="down"></i></button>
+      <div class="menu alignright" id="saveMenu" hidden>
+        <button id="videoExport"><i data-i="play"></i>描线动画 <small id="videoType"></small></button>
+        <button data-export="coeff"><i data-i="table"></i>全部系数 <small>CSV</small></button>
+        <button data-export="sample"><i data-i="wave"></i>时域采样 <small>CSV</small></button>
+        <button data-export="formula"><i data-i="sigma"></i>线性组合 <small>TXT</small></button>
+        <hr>
+        <button data-export="svg"><i data-i="pen"></i>重建轮廓 <small>SVG</small></button>
+        <button data-export="png"><i data-i="image"></i>当前画面 <small>PNG</small></button>
+      </div>
+    </div>
+    <button id="upload" class="btn gold" title="选择 SVG 矢量图，也可拖入画布"><i data-i="upload"></i>上传 SVG</button>
+    <input id="file" type="file" accept=".svg,image/svg+xml" hidden>
+  </nav>
+</header>
+<main>
+  <section class="stage panel" aria-label="复平面绘图" id="stage">
+    <section id="bank" aria-label="参与重建的傅里叶系数">
+      <div class="bankCaption">
+        <h2><i data-i="orbit"></i>旋转圆</h2><span id="bankCount"></span>
+      </div>
+      <div class="discHeader"><span>初始方向</span><span>频率 k</span><span>半径 r</span><span>初相位 φ</span></div>
+      <button id="dc" title="查看常数项的计算"></button>
+      <div id="bankScroll" aria-label="在所选范围内滚动查看每个圆"><div id="bankSpace"></div></div>
+      <div class="bankFoot" id="bankTip"></div>
+    </section>
+    <div class="steps" role="group" aria-label="选择演示步骤">
+      <button data-step="0"><b>1</b>求系数</button><i data-i="right"></i>
+      <button data-step="1"><b>2</b>拼接圆</button><i data-i="right"></i>
+      <button data-step="2"><b>3</b>末端描线</button>
+    </div>
+    <div class="plot" id="plot">
+      <canvas id="screen" aria-label="傅里叶旋转向量及其末端轨迹。滚轮缩放，拖动画布平移，双击复位。"></canvas>
+      <div class="tools">
+        <div class="pickers">
+          <div class="relative">
+            <button id="choose" class="glass" aria-expanded="false" title="更换示例或选择已上传的图形"><span id="art"></span><span id="shapeName"></span><i data-i="down"></i></button>
+            <div class="menu" id="shapeMenu" hidden></div>
+          </div>
+          <div class="relative" id="paths" hidden>
+            <button id="choosePath" class="glass" aria-expanded="false"><i data-i="layers"></i><span id="pathName"></span><i data-i="down"></i></button>
+            <div id="pathMenu" class="menu" hidden>
+              <label><input type="checkbox" id="solo">只画当前路径</label><hr>
+              <div id="pathList"></div>
+            </div>
+          </div>
+          <span class="openpath" id="open" hidden title="这条路径没有闭合，沿原路返回起点构成一个周期。">原路折返</span>
+          <button id="warn" class="plain" hidden title="查看文件提示"><i data-i="info"></i>导入提示</button>
+        </div>
+        <div class="viewtools">
+          <div class="glass zoom">
+            <button id="out" title="缩小"><i data-i="minus"></i></button>
+            <button id="fit" title="恢复居中与缩放">100%</button>
+            <button id="in" title="放大"><i data-i="plus"></i></button>
+          </div>
+          <button id="full" class="glass" title="全屏演示（F11）"><i data-i="expand"></i><span>全屏</span></button>
+        </div>
+      </div>
+      <div id="stepCaption"><strong id="stageLead"></strong><span id="stageValue"></span></div>
+      <div class="readouts">
+        <div class="legend">
+          <button data-layer="reference" aria-pressed="true" title="显示或隐藏采样轮廓"><span class="dash"></span>原轮廓</button>
+          <button data-layer="trace" aria-pressed="true" title="显示或隐藏末端轨迹"><span class="solid"></span>重建轨迹</button>
+          <button data-layer="circles" aria-pressed="true" title="显示或隐藏旋转圆"><span class="ring"></span>旋转圆</button>
+          <button data-layer="arrows" aria-pressed="true" title="显示或隐藏向量"><i data-i="vector"></i>向量</button>
+        </div>
+        <div class="result" title="当前所选路径的复数部分和"><em><span class="hat">z</span>(t)</em><span id="sum"></span></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="play" class="gold" title="暂停（空格）"><i data-i="pause"></i></button>
+      <button id="reset" title="重播当前步骤"><i data-i="restart"></i><span>重播</span></button>
+      <input type="range" id="time" aria-label="周期进度" min="0" max="1" step="0.00001" value=".65">
+      <output id="clock" for="time"></output>
+      <button id="loop" aria-pressed="true" title="循环播放三个步骤"><i data-i="repeat"></i></button>
+      <div class="relative">
+        <button id="speed" aria-expanded="false" title="播放速度"><span>1×</span><i data-i="down"></i></button>
+        <div class="menu alignright up" id="speedMenu" hidden></div>
+      </div>
+    </div>
+    <canvas id="transfer" aria-hidden="true"></canvas>
+  </section>
+  <aside>
+    <section class="panel controls">
+      <h2><i data-i="sliders"></i>重建参数</h2>
+      <div class="params">
+        <label>采样点数 N<select id="samples">
+          <option>128</option><option>256</option><option>512</option><option>1024</option><option selected>2048</option><option>4096</option><option>8192</option><option>16384</option>
+        </select></label>
+        <label>选取方式<select id="mode"><option value="range">限定频率</option><option value="amplitude">幅值从大到小</option><option value="frequency">频率由低到高</option></select></label>
+      </div>
+      <div id="band" class="row">
+        <span>频率范围</span>
+        <div><input id="lowK" type="number" step="1" value="-32" max="0" aria-label="频率下限"> ≤ k ≤ <input id="highK" type="number" step="1" value="32" min="0" aria-label="频率上限"></div>
+      </div>
+      <div class="row terms">
+        <label for="count">叠加项数 M</label>
+        <div class="counter">
+          <button id="less" title="减少一项"><i data-i="minus"></i></button>
+          <input id="count" type="number" inputmode="numeric" min="1" max="2048" step="1" value="65" aria-label="叠加项数，包含常数项">
+          <button id="more" title="增加一项"><i data-i="plus"></i></button>
+        </div>
+      </div>
+      <input type="range" id="amount" aria-label="叠加项数（非线性滑块）" min="0" max="10000" step="1">
+      <div class="presets">
+        <button data-num="5">5 项</button><button data-num="21">21 项</button><button data-num="101">101 项</button><button data-num="all">全部</button>
+      </div>
+      <div class="row accuracy"><span title="当前路径在 N 个采样时刻的复数误差均方根，单位为 SVG 坐标单位">均方根误差 <i data-i="info"></i></span><output id="error"></output></div>
+    </section>
+    <section class="panel spectrum">
+      <div class="row">
+        <div id="panelSwitch"><button id="showWork" aria-pressed="true">计算过程</button><button id="showBars" aria-pressed="false">频谱</button></div>
+        <button class="link" id="showData">查看全部<i data-i="upRight"></i></button>
+      </div>
+      <div id="work">
+        <div class="row" id="workHead"><strong id="workTitle"></strong><button id="recalc" class="link">重算此项<i data-i="restart"></i></button></div>
+        <div id="mathLine"></div>
+        <div id="workNote"></div>
+        <div class="row" id="resultLine"><span id="workKey"></span><output id="workValue"></output></div>
+        <div id="polar">
+          <div><span id="lengthKey">半径 |cₖ|</span><output id="lengthVal"></output></div>
+          <div><span id="angleKey">初相位 arg cₖ</span><output id="angleVal"></output></div>
+        </div>
+      </div>
+      <div class="bars" id="bars" title="低频幅值谱，点击柱形查看对应的旋转圆">
+        <canvas id="spectrum" aria-label="负频率为蓝色，正频率为青色。柱高对应系数幅值的平方根，零频单列于表中。"></canvas>
+        <div id="barTip" hidden></div>
+      </div>
+      <div class="scrolltable" id="topTable">
+        <table>
+          <thead><tr><th>频率 k</th><th>实部</th><th>虚部</th><th>幅值</th><th>相位 °</th></tr></thead>
+          <tbody id="coefficientRows"></tbody>
+        </table>
+      </div>
+      <button class="equation" id="combination" title="查看所选系数展开的线性组合">
+        <span>线性组合</span><span class="math"><span class="hat">z</span>(t) = ∑ c<sub>k</sub> e<sup>i2πkt</sup></span><i data-i="right"></i>
+      </button>
+    </section>
+  </aside>
+</main>
+<div id="drop" hidden><i data-i="upload"></i>松开鼠标，读取 SVG 轮廓</div>
+<div role="status" id="toast" hidden></div>
+<dialog id="detail">
+  <div class="dialogTop">
+    <div><h2 id="detailName"></h2><p id="detailInfo"></p></div>
+    <button class="close" title="关闭"><i data-i="x"></i></button>
+  </div>
+  <div class="tabs"><button data-tab="coeff">傅里叶系数</button><button data-tab="sample">时域采样</button><button data-tab="formula">线性组合</button></div>
+  <div class="dataBody">
+    <div id="filters">
+      <label>定位频率 k <input type="number" id="findK" step="1"></label>
+      <button id="locate" class="btn">定位</button><span id="rangeK"></span>
+    </div>
+    <div id="waveBox" hidden><canvas id="wave" title="点击曲线对应的时间，回到画布查看这一刻的向量和" aria-label="等弧长采样的复函数，横轴为归一化时间，纵轴为实部和虚部"></canvas></div>
+    <div class="scrolltable" id="values">
+      <table><thead id="detailHead"></thead><tbody id="detailRows"></tbody></table>
+    </div>
+    <div id="formula" hidden>
+      <p>当前路径的复指数展开</p>
+      <div id="explain"></div>
+      <pre id="expression"></pre>
+    </div>
+    <div class="dataFoot">
+      <div id="pages"><button id="prev" title="上一页"><i data-i="left"></i></button><span id="pageInfo"></span><button id="next" title="下一页"><i data-i="right"></i></button></div>
+      <button class="btn" id="copy" hidden>复制展开式</button>
+      <button id="exportData" class="btn gold"><i data-i="download"></i><span></span></button>
+    </div>
+  </div>
+</dialog>
+<dialog id="theory">
+  <div class="dialogTop"><h2>圆如何画出一条轮廓？</h2><button class="close" title="关闭"><i data-i="x"></i></button></div>
+  <article>
+    <h3>1　把轮廓写成随时间变化的复数</h3>
+    <p>沿一条路径匀速走一圈，令周期为 1。在 t<sub>j</sub> = j/N 处取 N 个等弧长样本，j 从 0 到 N−1。SVG 的纵轴向下，转换到虚轴向上的复平面后，z<sub>j</sub> = x<sub>j</sub> − i y<sub>SVG,j</sub>。保留原始坐标原点，平移和缩放画布只改变视图。</p>
+    <h3>2　用反向旋转找出每个系数</h3>
+    <div class="formula">c<sub>k</sub> = ∫<sub>0</sub><sup>1</sup> z(t) e<sup>−i2πkt</sup> dt ≈ <span>1/N</span> ∑<sub>j=0</sub><sup>N−1</sup> z<sub>j</sub> e<sup>−i2πkj/N</sup></div>
+    <p>让整条轨迹反向旋转 k 圈，频率为 k 的分量就静止了。对一周取平均，其他整数频率的分量相互抵消。这里用 FFT 计算右边的离散系数，k 从 −N/2 到 N/2−1。正负频率各自独立。</p>
+    <h3>3　把旋转向量首尾相接</h3>
+    <div class="formula"><span class="hat">z</span>(t) = c<sub>0</sub> + ∑<sub>k∈S, k≠0</sub> |c<sub>k</sub>| e<sup>i(2πkt + arg cₖ)</sup></div>
+    <p>常数项 c₀ 是所有采样点的平均位置。以它为起点，依次画出半径为 |cₖ|、初相位为 arg cₖ 的向量。<b class="pos">正频率逆时针</b>，<b class="neg">负频率顺时针</b>。每周期旋转 |k| 圈。最后一个向量的尖端就是金色的笔尖。</p>
+    <p>选入的 M 项组成集合 S，包含常数项。可以先挑半径最大的圆，也可以按 0、+1、−1、+2、−2… 选取。均方根误差是 N 个采样点上 |ẑ−z|² 的平均值开方。选满 N 项可以在数值精度内还原采样点，点与点之间仍是插值。</p>
+    <h3>亲手试一试</h3>
+    <p>第一步点选左栏任意频率，观察反向旋转后的平均值如何收敛。非零频率先减去 c₀ 以方便观察，完整周期的结果不变。左栏小圆等大以便读角度，拼接到画布时按真实半径等比例缩放。第二步点一行，可以暂停检查该圆的拼接位置。第三步点一行可标出运动中的向量。</p>
+    <p>在限定频率模式下调整 k 的上下限，始终保留常数项。或选 5 项，暂停并拖动进度条，观察同一时刻的向量和。再改成 101 项，对照灰色虚线。频谱展示 k = −15 到 +15 的非零频率，柱高按幅值开平方，便于观察小分量。</p>
+    <p>多条路径分别计算、同步绘制，系数表和旋转圆跟随左上角选中的路径。开放路径沿原路往返，避免闭合时多画一条直线。上传前请把文字和位图转换为路径。SVG 文件仅在本机解析。</p>
+    <p class="keys">空格 播放或暂停　·　滚轮 缩放　·　拖动 平移　·　双击 居中</p>
+  </article>
+</dialog>
+<!-- include contours.js -->
+<!-- include fourier.js -->
+<!-- include examples.js -->
+<!-- include outline.js -->
+<!-- include app.js -->
+<!-- include render.js -->
+<!-- include data.js -->
+<!-- include projection.js -->
+<!-- include lesson.js -->
+<!-- include record.js -->
+<!-- include start.js -->
+</body>
+</html>
